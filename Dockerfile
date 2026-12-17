@@ -78,19 +78,10 @@ RUN node node_modules/prisma/build/index.js migrate deploy --help > /dev/null
 # Create uploads directory
 RUN mkdir -p uploads && chown nextjs:nodejs uploads
 
-# Uploads must not live in the container's writable layer. Without this, every
-# redeploy — every `docker compose up` that recreates the container — silently
-# discards every file a clinic has uploaded: patient documents, scans, consent
-# forms. Declaring the volume means a bare `docker run` at least gets an
-# anonymous volume rather than throwaway storage; deployments should mount a
-# named volume or bind mount over it. See the deployment section of the README.
-#
-# This is a mitigation, not the fix. The fix shipped in Phase 3: set
-# STORAGE_DRIVER=s3 and the container filesystem stops being stateful at all,
-# at which point this volume is inert rather than load-bearing. It stays
-# declared because `local` is still the default and still the right choice for
-# a single-instance clinic. See docs/STORAGE.md.
-VOLUME ["/app/uploads"]
+# Uploads must not live in the container's writable layer, or every redeploy
+# discards uploaded files. Docker's VOLUME instruction is not supported on
+# Railway: mount a Railway Volume at /app/uploads, or set STORAGE_DRIVER=s3.
+# See docs/STORAGE.md.
 
 USER nextjs
 
